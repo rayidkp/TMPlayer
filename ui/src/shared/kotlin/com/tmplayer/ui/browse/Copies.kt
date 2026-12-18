@@ -1,3 +1,4 @@
+// Modified 2026-12-18: compact grouped version chooser. Based on TMPlayer v1.29.6 (GPL-3.0-or-later).
 package com.tmplayer.ui.browse
 
 import com.tmplayer.data.PlayPolicy
@@ -30,6 +31,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -219,9 +222,8 @@ internal fun Versions(
         ).distinct().joinToString("  ·  ")
     }
     val tv = !isTouch()
-    val list: @Composable (Boolean, androidx.compose.ui.focus.FocusRequester?) -> Unit = { withHeader, chosenFocus ->
+    val list: @Composable (androidx.compose.ui.focus.FocusRequester?) -> Unit = { chosenFocus ->
         CopyChooser(
-            header = withHeader,
             item = item,
             choices = choices,
             chatTitle = chatTitle,
@@ -243,7 +245,7 @@ internal fun Versions(
         modifier = Modifier.widthIn(max = 640.dp).focusRequester(rowFocus),
     )
     if (open) {
-        CopiesOverlay(item, choices, chatTitle, tv, onClose = { open = false }, list = list)
+        CopiesOverlay(item, choices.rows.size, tv, onClose = { open = false }, list = list)
     }
 }
 
@@ -378,16 +380,17 @@ private fun CompactVersionsRow(
 @Composable
 private fun CopiesOverlay(
     item: MediaItem,
-    choices: VersionChoices,
-    chatTitle: String,
+    versionCount: Int,
     tv: Boolean,
     onClose: () -> Unit,
-    list: @Composable (Boolean, androidx.compose.ui.focus.FocusRequester?) -> Unit,
+    list: @Composable (androidx.compose.ui.focus.FocusRequester?) -> Unit,
 ) {
     val s = LocalStrings.current
     val sheet = com.tmplayer.ui.components.LocalSheetHost.current?.takeIf { !tv }
-    val subtitle = remember(item, choices.rows, chatTitle, s) {
-        copiesSubtitle(item, choices.rows, chatTitle, s)
+    val subtitle = remember(item, versionCount, s) {
+        listOf(SeriesShelf.tileTitle(item), s.detailVersions(versionCount))
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
     }
     if (tv) {
         val cover = rememberCover(item)
@@ -398,10 +401,10 @@ private fun CopiesOverlay(
         }
         TvCopiesPage(
             source = source,
-            title = SeriesShelf.tileTitle(item),
+            title = s.detailCopyChooseVersion,
             subtitle = subtitle,
             onClose = onClose,
-            list = { focus -> list(false, focus) },
+            list = list,
         )
         return
     }
@@ -416,7 +419,7 @@ private fun CopiesOverlay(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        SeriesShelf.tileTitle(item),
+                        s.detailCopyChooseVersion,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = Tone.text,
@@ -438,7 +441,7 @@ private fun CopiesOverlay(
                 )
             }
             Box(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                list(false, null)
+                list(null)
             }
         }
     }
@@ -493,9 +496,8 @@ fun VersionsPicker(
 ) {
     val choices = remember(item.versions, item.id) { VersionChoices.of(item.versions, currentId = item.id) }
     if (choices.rows.size <= 1) return
-    CopiesOverlay(item, choices, chatTitle, tv = !isTouch(), onClose = onDismiss) { withHeader, focus ->
+    CopiesOverlay(item, choices.rows.size, tv = !isTouch(), onClose = onDismiss) { focus ->
         CopyChooser(
-            header = withHeader,
             item = item,
             choices = choices,
             chatTitle = chatTitle,
@@ -609,23 +611,33 @@ private fun CopiesHeader(
 private val COPIES_HEADER = 220.dp
 private val COPIES_HEADER_TV = 190.dp
 
-/** "7 versions  ·  Film Club", or "7 versions  ·  in 3 chats". */
-private fun copiesSubtitle(item: MediaItem, rows: List<VersionChoices.VersionRow>, chatTitle: String, s: Messages): String {
-    val chats = rows.mapNotNull { row -> copyChat(row.lead, item, chatTitle) }.distinct()
-    return listOfNotNull(
-        s.detailVersions(rows.size),
-        if (chats.size > 1) s.detailCopyInChats(chats.size) else chats.firstOrNull(),
-    ).joinToString("  ·  ")
+/** ISO 639-2 display codes, without inventing a language for an absent or invalid hint. */
+internal fun compactCopyLanguages(codes: List<String>): String? = codes.mapNotNull { raw ->
+    val code = raw.trim().lowercase()
+    if (code.length != 2 || !code.all { it in 'a'..'z' }) return@mapNotNull null
+    val iso3 = runCatching { java.util.Locale.forLanguageTag(code).isO3Language }.getOrNull()
+    iso3?.takeIf { it.length == 3 }?.uppercase()
+}.distinct().joinToString(" / ").ifBlank { null }
+
+/** A shared fact is lifted out of the rows only when every version actually states it. */
+internal fun commonCopyFact(values: List<String?>): String? =
+    values.firstOrNull()?.takeIf { it.isNotBlank() && values.all { value -> value == it } }
+
+internal fun compactQualityHeading(quality: String?, other: String): String = when (quality) {
+    "4K" -> "4K ULTRA HD"
+    "1080p" -> "1080p FULL HD"
+    "720p" -> "720p HD"
+    else -> quality ?: other
 }
 
 /**
  * Every copy of [item] to choose from (T3.43), rendered lazily via [LazyColumn] so even 300 copies
- * open within one frame: row title `quality · codec · source`, line under it
- * `language · subtitles · size · chat` (plus fit, length, posted date when dates differ, and state).
+ * open within one frame: resolution headings, compact codec/audio rows and trailing sizes.
+ * Shared source and chat are shown once; different dates, lengths, source and playback status
+ * remain attached to their own rows. The original order and focus targets are preserved.
  */
 @Composable
 private fun CopyChooser(
-    header: Boolean,
     item: MediaItem,
     choices: VersionChoices,
     chatTitle: String,
@@ -638,7 +650,12 @@ private fun CopyChooser(
     val rows = choices.rows
     val allLeads = remember(rows) { rows.map { it.lead } }
     val chatOf: (MediaItem) -> String? = { copyChat(it, item, chatTitle) }
-    val chats = remember(rows, item.id, chatTitle) { rows.mapNotNull { chatOf(it.lead) }.distinct() }
+    val commonChat = remember(rows, item.id, chatTitle) {
+        val chatId = rows.firstOrNull()?.lead?.chatId
+        if (rows.all { it.lead.chatId == chatId }) commonCopyFact(rows.map { chatOf(it.lead) }) else null
+    }
+    val commonSource = remember(rows) { commonCopyFact(rows.map { it.source }) }
+    val durationsDiffer = remember(rows) { rows.map { it.lead.durationSec.coerceAtLeast(0) }.distinct().size > 1 }
     val chosenIndex = remember(rows, item.id) {
         rows.indexOfFirst { row -> row.same.any { it.id == item.id } }.coerceAtLeast(0)
     }
@@ -674,47 +691,30 @@ private fun CopyChooser(
         ),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (header) {
-            item(key = "copies-header") {
-                Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-                    Text(
-                        SeriesShelf.tileTitle(item),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Tone.text,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        copiesSubtitle(item, rows, chatTitle, s),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Tone.muted,
-                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
-                    )
-                }
-            }
-        }
         itemsIndexed(rows, key = { _, row -> row.lead.id }) { index, row ->
             val copy = row.lead
             val same = row.same
+            val groupStart = index == 0 || rows.getOrNull(index - 1)?.quality != row.quality
             val rowTitle = listOfNotNull(
-                row.quality ?: MediaMapper.formatSize(row.sizeBytes).ifEmpty { null } ?: copyHeading(copy),
-                com.tmplayer.data.SplitPieces.countLabel(copy),
                 row.videoCodec,
+                row.audio,
                 row.dynamicRange,
-                row.source,
-            ).distinct().joinToString("  ·  ")
-            val languageLine = row.languages.map { displayLanguageOf(it) }.let { langs ->
-                (langs + listOfNotNull(row.audio)).distinct().joinToString("  ·  ").ifBlank { null }
+                row.source.takeUnless { it == commonSource },
+            ).distinct().joinToString(" · ").ifBlank {
+                SeriesShelf.tileTitle(copy).ifBlank { row.quality ?: s.detailCopyOther }
             }
-            val subLine = listOfNotNull(
+            val languageLine = compactCopyLanguages(row.languages)
+            val what = listOfNotNull(
                 languageLine,
                 s.detailTrackSubtitles.takeIf { row.hasSubtitles },
-                row.sizeBytes.takeIf { it > 0 }?.let { com.tmplayer.data.SplitPieces.sizeFact(copy, s.formatter.size(it)) },
-                chatOf(copy)?.takeIf { chats.size > 1 || chatTitle.isNotBlank() }?.let { s.detailCopyFrom(it) },
+                com.tmplayer.data.SplitPieces.countLabel(copy),
+            ).joinToString(" · ")
+            val size = row.sizeBytes.takeIf { it > 0 }?.let { s.formatter.size(it) }
+            val subLine = listOfNotNull(
+                chatOf(copy)?.takeUnless { it == commonChat }?.let { s.detailCopyFrom(it) },
                 copyBest(copy, s, allLeads),
                 copyFit(copy, s, allLeads),
-                copy.durationSec.takeIf { it > 0 }?.let { s.formatter.duration(it.toLong()) },
+                copy.durationSec.takeIf { durationsDiffer && it > 0 }?.let { s.formatter.duration(it.toLong()) },
                 copy.date.takeIf { choices.datesDiffer && it > 0 }?.let { s.detailCopyPosted(s.formatter.date(it * 1000L)) },
                 when (copy.locality) {
                     MediaItem.Locality.Downloaded -> s.gridBadgeDownloaded
@@ -724,24 +724,55 @@ private fun CopyChooser(
                 s.seriesWatchedLabel.takeIf { watched },
                 s.detailCopyStarted.takeIf { same.any(started) && !watched },
                 postedAgain(same, s),
-            ).distinct().joinToString("  ·  ")
-            val spokenName = listOfNotNull(rowTitle, languageLine).joinToString("  ·  ").ifBlank { copyHeading(copy) }
-            CopyOption(
-                copy = copy,
-                title = rowTitle,
-                what = "",
-                facts = subLine,
-                chosen = picked?.let { id -> same.any { it.id == id } } ?: same.any { it.id == item.id },
-                onClick = { choose(copy) },
-                modifier = Modifier.riseIn(index, enabled = touch && index < 8),
-                focusRequester = chosenFocus?.takeIf { same.any { it.id == item.id } },
-                name = spokenName,
-            )
+            ).distinct().joinToString(" · ")
+            val spokenName = (listOfNotNull(
+                row.quality, row.videoCodec, row.audio, row.dynamicRange, row.source, size,
+            ) + row.languages.map { displayLanguageOf(it) }).joinToString(" · ").ifBlank { copyHeading(copy) }
+            Column {
+                if (groupStart) {
+                    if (index > 0) HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = Tone.outline.copy(alpha = 0.35f),
+                    )
+                    Text(
+                        compactQualityHeading(row.quality, s.detailCopyOther),
+                        modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp).semantics { heading() },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Tone.muted,
+                    )
+                }
+                CopyOption(
+                    copy = copy,
+                    title = rowTitle,
+                    what = what,
+                    facts = subLine,
+                    chosen = picked?.let { id -> same.any { it.id == id } } ?: same.any { it.id == item.id },
+                    onClick = { choose(copy) },
+                    modifier = Modifier.riseIn(index, enabled = touch && index < 8),
+                    focusRequester = chosenFocus?.takeIf { same.any { it.id == item.id } },
+                    name = spokenName,
+                    trailingSize = size,
+                    compact = true,
+                )
+            }
+        }
+        val shared = listOfNotNull(commonSource, commonChat).distinct().joinToString(" · ")
+        if (shared.isNotBlank()) {
+            item(key = "copies-common-facts") {
+                Text(
+                    shared,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Tone.muted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         }
     }
 }
 
-/** One copy in [CopyChooser]: a radio, `quality · codec · source` as the title, and its details under that. */
+/** A selectable version with a radio mark, metadata and an optional trailing file size. */
 @Composable
 private fun CopyOption(
     copy: MediaItem,
@@ -754,6 +785,8 @@ private fun CopyOption(
     focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
     /** What a screen reader calls it: the copy's quality, or for Telegram's own copies of one file, each one's own name. */
     name: String = copyHeading(copy),
+    trailingSize: String? = null,
+    compact: Boolean = false,
 ) {
     val s = LocalStrings.current
     val tv = !isTouch()
@@ -784,17 +817,32 @@ private fun CopyOption(
                 contentDescription = s.seriesCopy(name)
             }
             .clickable(interactionSource = interactions, indication = if (tv) null else androidx.compose.foundation.LocalIndication.current, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .then(if (compact) Modifier.heightIn(min = 48.dp) else Modifier)
+            .padding(horizontal = 12.dp, vertical = if (compact && !tv) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
     ) {
         val ink = if (focused) Tone.onFocusFill else Tone.text
         RadioMark(chosen, focused)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (what.isNotEmpty()) Text(what, style = MaterialTheme.typography.bodySmall, color = if (focused) ink else Tone.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodySmall, color = if (focused) ink.copy(alpha = 0.8f) else Tone.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = if (compact) 2 else 1, overflow = TextOverflow.Ellipsis)
+            if (what.isNotEmpty() || facts.isNotEmpty()) {
+                if (compact) {
+                    Text(listOf(what, facts).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = if (focused) ink else Tone.muted)
+                } else {
+                    if (what.isNotEmpty()) Text(what, style = MaterialTheme.typography.bodySmall, color = if (focused) ink else Tone.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodySmall, color = if (focused) ink.copy(alpha = 0.8f) else Tone.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
+        if (trailingSize != null) Text(
+            trailingSize,
+            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.Medium,
+            color = ink,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            maxLines = 1,
+        )
         if (!copy.canBeSaved) Icon(TmIcons.Lock, contentDescription = null, tint = if (focused) ink else Tone.muted, modifier = Modifier.size(18.dp))
     }
 }

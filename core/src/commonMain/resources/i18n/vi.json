@@ -630,6 +630,7 @@
     "copies_title": "Các bản của video này",
     "copy_best": "Phù hợp nhất với thiết bị này",
     "copy_change": "Đổi",
+    "copy_choose_version": "Chọn phiên bản",
     "copy_done": "Xong",
     "copy_from": "từ {chat}",
     "copy_in_chats": "{count, plural, other {trong # cuộc trò chuyện}}",

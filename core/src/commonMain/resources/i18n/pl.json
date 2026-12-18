@@ -630,6 +630,7 @@
     "copies_title": "Kopie tego nagrania",
     "copy_best": "Najlepsze dla tego urządzenia",
     "copy_change": "Zmień",
+    "copy_choose_version": "Wybierz wersję",
     "copy_done": "Gotowe",
     "copy_from": "z {chat}",
     "copy_in_chats": "{count, plural, one {w # czacie} few {w # czatach} many {w # czatach} other {w # czatu}}",

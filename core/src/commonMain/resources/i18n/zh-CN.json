@@ -630,6 +630,7 @@
     "copies_title": "这个视频的副本",
     "copy_best": "最适合此设备",
     "copy_change": "更换",
+    "copy_choose_version": "选择版本",
     "copy_done": "完成",
     "copy_from": "来自 {chat}",
     "copy_in_chats": "{count, plural, other {在 # 个聊天中}}",

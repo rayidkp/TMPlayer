@@ -630,6 +630,7 @@
     "copies_title": "এই ভিডিওর কপি",
     "copy_best": "এই ডিভাইসের জন্য সেরা",
     "copy_change": "বদলান",
+    "copy_choose_version": "সংস্করণ বেছে নিন",
     "copy_done": "হয়ে গেছে",
     "copy_from": "{chat} থেকে",
     "copy_in_chats": "{count, plural, one {#টি চ্যাটে} other {#টি চ্যাটে}}",

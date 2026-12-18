@@ -630,6 +630,7 @@
     "copies_title": "이 영상의 사본",
     "copy_best": "이 기기에 가장 알맞아요",
     "copy_change": "변경",
+    "copy_choose_version": "버전 선택",
     "copy_done": "완료",
     "copy_from": "{chat}에서",
     "copy_in_chats": "{count, plural, other {채팅 #개에 있음}}",

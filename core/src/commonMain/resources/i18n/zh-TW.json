@@ -630,6 +630,7 @@
     "copies_title": "這部影片的副本",
     "copy_best": "最適合這台裝置",
     "copy_change": "更換",
+    "copy_choose_version": "選擇版本",
     "copy_done": "完成",
     "copy_from": "來自 {chat}",
     "copy_in_chats": "{count, plural, other {在 # 個聊天中}}",

@@ -630,6 +630,7 @@
     "copies_title": "この動画のコピー",
     "copy_best": "この端末に最適",
     "copy_change": "変更",
+    "copy_choose_version": "バージョンを選択",
     "copy_done": "完了",
     "copy_from": "{chat} から",
     "copy_in_chats": "{count, plural, other {#件のチャットに}}",

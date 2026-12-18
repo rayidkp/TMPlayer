@@ -630,6 +630,7 @@
     "copies_title": "Cópias deste vídeo",
     "copy_best": "Melhor para este dispositivo",
     "copy_change": "Trocar",
+    "copy_choose_version": "Escolher versão",
     "copy_done": "Pronto",
     "copy_from": "de {chat}",
     "copy_in_chats": "{count, plural, one {em # chat} many {em # de chats} other {em # chats}}",

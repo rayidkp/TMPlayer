@@ -630,6 +630,7 @@
     "copies_title": "نسخ هذا الفيديو",
     "copy_best": "الأنسب لهذا الجهاز",
     "copy_change": "تغيير",
+    "copy_choose_version": "اختر الإصدار",
     "copy_done": "تم",
     "copy_from": "من {chat}",
     "copy_in_chats": "{count, plural, zero {في # محادثة} one {في محادثة واحدة} two {في محادثتين} few {في # محادثات} many {في # محادثة} other {في # محادثة}}",

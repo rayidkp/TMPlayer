@@ -630,6 +630,7 @@
     "copies_title": "Копії цього відео",
     "copy_best": "Найкраще для цього пристрою",
     "copy_change": "Змінити",
+    "copy_choose_version": "Вибрати версію",
     "copy_done": "Готово",
     "copy_from": "з {chat}",
     "copy_in_chats": "{count, plural, one {у # чаті} few {у # чатах} many {у # чатах} other {у # чату}}",

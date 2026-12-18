@@ -630,6 +630,7 @@
     "copies_title": "Bu videonun kopyaları",
     "copy_best": "Bu cihaz için en uygunu",
     "copy_change": "Değiştir",
+    "copy_choose_version": "Sürüm seç",
     "copy_done": "Bitti",
     "copy_from": "{chat} sohbetinden",
     "copy_in_chats": "{count, plural, one {# sohbette} other {# sohbette}}",

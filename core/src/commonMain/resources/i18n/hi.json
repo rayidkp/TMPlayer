@@ -630,6 +630,7 @@
     "copies_title": "इस वीडियो की कॉपियाँ",
     "copy_best": "इस डिवाइस के लिए सबसे अच्छा",
     "copy_change": "बदलें",
+    "copy_choose_version": "संस्करण चुनें",
     "copy_done": "हो गया",
     "copy_from": "{chat} से",
     "copy_in_chats": "{count, plural, one {# चैट में} other {# चैट में}}",

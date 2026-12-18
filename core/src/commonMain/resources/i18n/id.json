@@ -630,6 +630,7 @@
     "copies_title": "Salinan video ini",
     "copy_best": "Terbaik untuk perangkat ini",
     "copy_change": "Ganti",
+    "copy_choose_version": "Pilih versi",
     "copy_done": "Selesai",
     "copy_from": "dari {chat}",
     "copy_in_chats": "{count, plural, other {di # chat}}",

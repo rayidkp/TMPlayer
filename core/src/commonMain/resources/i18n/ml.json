@@ -630,6 +630,7 @@
     "copies_title": "ഈ വീഡിയോയുടെ പകർപ്പുകൾ",
     "copy_best": "ഈ ഉപകരണത്തിന് ഏറ്റവും മികച്ചത്",
     "copy_change": "മാറ്റുക",
+    "copy_choose_version": "പതിപ്പ് തിരഞ്ഞെടുക്കുക",
     "copy_done": "കഴിഞ്ഞു",
     "copy_from": "{chat} എന്നതിൽ നിന്ന്",
     "copy_in_chats": "{count, plural, one {# ചാറ്റിൽ} other {# ചാറ്റുകളിൽ}}",

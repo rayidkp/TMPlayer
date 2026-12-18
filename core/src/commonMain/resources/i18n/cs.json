@@ -630,6 +630,7 @@
     "copies_title": "Kopie tohoto videa",
     "copy_best": "Nejlepší pro toto zařízení",
     "copy_change": "Změnit",
+    "copy_choose_version": "Vyberte verzi",
     "copy_done": "Hotovo",
     "copy_from": "z {chat}",
     "copy_in_chats": "{count, plural, one {v # chatu} few {v # chatech} many {v # chatu} other {v # chatech}}",

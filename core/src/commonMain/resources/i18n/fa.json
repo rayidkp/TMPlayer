@@ -630,6 +630,7 @@
     "copies_title": "نسخه‌های این ویدیو",
     "copy_best": "بهترین برای این دستگاه",
     "copy_change": "تغییر",
+    "copy_choose_version": "انتخاب نسخه",
     "copy_done": "تمام",
     "copy_from": "از {chat}",
     "copy_in_chats": "{count, plural, one {در # گفتگو} other {در # گفتگو}}",
